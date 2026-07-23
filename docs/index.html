@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipShuttle — YouTube clips, straight into Premiere Pro</title>
+<meta name="description" content="Free, open-source Premiere Pro panel for macOS. Paste a YouTube link, pick a quality, and the clip lands in your project bin, already converted to an edit-friendly format.">
+<meta property="og:title" content="ClipShuttle — YouTube clips, straight into Premiere Pro">
+<meta property="og:description" content="Free, open-source Premiere Pro panel for macOS. Paste a link, pick a quality, edit.">
+<meta property="og:image" content="https://andey0saikiran.github.io/clipshuttle/panel.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d1e20'/%3E%3Cpath d='M8 12l8 10 8-10z' fill='%233f8cf3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: oklch(0.19 0.004 260);
+    --bg-deep: oklch(0.16 0.004 260);
+    --surface: oklch(0.235 0.005 260);
+    --surface-2: oklch(0.27 0.006 260);
+    --line: oklch(0.32 0.006 260);
+    --ink: oklch(0.95 0.004 260);
+    --body: oklch(0.81 0.008 255);
+    --muted: oklch(0.67 0.012 255);
+    --accent: oklch(0.62 0.17 255);
+    --accent-strong: oklch(0.55 0.19 255);
+    --accent-ink: oklch(0.99 0.01 255);
+    --display: "Bricolage Grotesque", -apple-system, "Helvetica Neue", sans-serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+    --z-playhead: 30;
+    --z-header: 20;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+  body {
+    background: var(--bg);
+    color: var(--body);
+    font-family: var(--sans);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: var(--accent-strong); color: var(--accent-ink); }
+
+  a { color: inherit; }
+  img { max-width: 100%; display: block; }
+
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 0 clamp(1.25rem, 4vw, 2.5rem); }
+
+  /* ---- playhead scroll progress ---- */
+  .playhead {
+    position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+    background: var(--accent);
+    z-index: var(--z-playhead);
+  }
+
+  /* ---- header ---- */
+  header {
+    position: sticky; top: 0; z-index: var(--z-header);
+    background: color-mix(in oklab, var(--bg) 86%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid color-mix(in oklab, var(--line) 55%, transparent);
+  }
+  .nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.85rem 0;
+  }
+  .wordmark {
+    display: flex; align-items: center; gap: 0.5rem;
+    font-family: var(--display); font-weight: 700; font-size: 1.1rem;
+    color: var(--ink); text-decoration: none; letter-spacing: -0.01em;
+  }
+  .wordmark svg { flex-shrink: 0; }
+  .nav-links { display: flex; gap: clamp(1rem, 3vw, 1.8rem); align-items: center; }
+  .nav-links a {
+    color: var(--muted); text-decoration: none; font-size: 0.92rem;
+  }
+  .nav-links a:hover { color: var(--ink); }
+  .nav-cta {
+    color: var(--accent-ink) !important;
+    background: var(--accent-strong);
+    padding: 0.45rem 0.9rem; border-radius: 7px; font-weight: 600;
+  }
+  .nav-cta:hover { background: var(--accent); }
+  @media (max-width: 620px) { .nav-links a:not(.nav-cta) { display: none; } }
+
+  /* ---- hero ---- */
+  .hero { padding: clamp(3.5rem, 9vw, 6.5rem) 0 clamp(2.5rem, 6vw, 4.5rem); }
+  .hero-grid {
+    display: grid; grid-template-columns: 1.15fr 0.85fr;
+    gap: clamp(2rem, 5vw, 4rem); align-items: center;
+  }
+  @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
+
+  h1 {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: clamp(2.4rem, 6vw, 4.1rem);
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+    text-wrap: balance;
+  }
+  h1 .accent { color: var(--accent); }
+
+  .hero-sub {
+    margin-top: 1.4rem; max-width: 34rem; font-size: 1.125rem; text-wrap: pretty;
+  }
+  .hero-ctas { margin-top: 2rem; display: flex; gap: 0.9rem; flex-wrap: wrap; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.55rem;
+    font-family: var(--sans); font-weight: 600; font-size: 1rem;
+    text-decoration: none; border-radius: 9px;
+    padding: 0.8rem 1.35rem;
+    transition: background 0.18s cubic-bezier(0.22, 1, 0.36, 1), transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--accent-strong); color: var(--accent-ink); }
+  .btn-primary:hover { background: var(--accent); }
+  .btn-ghost {
+    color: var(--ink); background: transparent;
+    border: 1px solid var(--line);
+  }
+  .btn-ghost:hover { background: var(--surface); }
+
+  .hero-meta {
+    margin-top: 1.3rem; font-family: var(--mono); font-size: 0.78rem;
+    color: var(--muted); letter-spacing: 0.01em;
+  }
+
+  /* screenshot in a panel frame */
+  .panel-frame {
+    background: var(--bg-deep);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 22px 60px -18px oklch(0 0 0 / 0.55);
+    max-width: 400px;
+    justify-self: center;
+    width: 100%;
+  }
+  .panel-tab-row {
+    display: flex; align-items: center; gap: 0.5rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    padding: 0.45rem 0.7rem;
+  }
+  .panel-tab {
+    font-family: var(--mono); font-size: 0.72rem; color: var(--ink);
+    background: var(--bg); border-radius: 5px 5px 0 0;
+    padding: 0.25rem 0.7rem 0.3rem;
+    border: 1px solid var(--line); border-bottom: none;
+    position: relative; top: 0.45rem;
+  }
+  .panel-tab-ghost { color: var(--muted); background: none; border: none; font-family: var(--mono); font-size: 0.72rem; }
+
+  /* ---- timecode section markers ---- */
+  .tc {
+    display: flex; align-items: center; gap: 1rem;
+    margin-bottom: clamp(1.6rem, 4vw, 2.4rem);
+  }
+  .tc-code {
+    font-family: var(--mono); font-size: 0.8rem; color: var(--accent);
+    flex-shrink: 0;
+  }
+  .tc-rule { flex: 1; height: 10px; position: relative; overflow: hidden; }
+  .tc-rule::before {
+    content: ""; position: absolute; inset: 0;
+    background-image: repeating-linear-gradient(
+      to right,
+      var(--line) 0, var(--line) 1px, transparent 1px, transparent 12px
+    );
+    background-position: bottom;
+    background-size: 100% 6px;
+    background-repeat: no-repeat;
+  }
+
+  section { padding: clamp(2.8rem, 7vw, 5rem) 0; }
+
+  h2 {
+    font-family: var(--display); font-weight: 700;
+    font-size: clamp(1.7rem, 3.6vw, 2.5rem);
+    letter-spacing: -0.02em; line-height: 1.12;
+    color: var(--ink); text-wrap: balance;
+    max-width: 30ch;
+  }
+
+  /* ---- story ---- */
+  .story-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 4.5rem);
+    align-items: start;
+  }
+  @media (max-width: 760px) { .story-grid { grid-template-columns: 1fr; } }
+  .story-copy p { margin-top: 1.1rem; max-width: 62ch; text-wrap: pretty; }
+  .story-copy p:first-of-type { margin-top: 1.4rem; }
+  .story-quote {
+    font-family: var(--display); font-weight: 700;
+    font-size: clamp(1.5rem, 3vw, 2.1rem);
+    line-height: 1.25; letter-spacing: -0.015em;
+    color: var(--ink);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    padding: clamp(1.4rem, 3vw, 2.2rem) 0;
+    align-self: center;
+  }
+  .story-quote small {
+    display: block; margin-top: 0.9rem;
+    font-family: var(--mono); font-weight: 400; font-size: 0.78rem;
+    color: var(--muted); letter-spacing: 0.01em;
+  }
+
+  /* ---- how it works (a real sequence; numbers earned) ---- */
+  .steps {
+    margin-top: 2.4rem;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: clamp(1.4rem, 3vw, 2.4rem);
+    counter-reset: step;
+  }
+  .step { counter-increment: step; }
+  .step::before {
+    content: counter(step, decimal-leading-zero);
+    font-family: var(--mono); font-size: 0.8rem; color: var(--accent);
+  }
+  .step h3 {
+    font-family: var(--display); font-weight: 700; font-size: 1.25rem;
+    color: var(--ink); margin: 0.5rem 0 0.45rem; letter-spacing: -0.01em;
+  }
+  .step p { font-size: 0.98rem; color: var(--body); text-wrap: pretty; }
+
+  /* ---- the unbreakable 80% ---- */
+  .hardened { background: var(--bg-deep); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .hardened-intro { max-width: 58ch; margin-top: 1.3rem; text-wrap: pretty; }
+  .feat-list {
+    margin-top: 2.6rem;
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 0 clamp(2rem, 5vw, 4rem);
+  }
+  @media (max-width: 760px) { .feat-list { grid-template-columns: 1fr; } }
+  .feat {
+    padding: 1.25rem 0;
+    border-top: 1px solid var(--line);
+  }
+  .feat dt {
+    font-weight: 650; color: var(--ink); font-size: 1.02rem;
+    margin-bottom: 0.3rem;
+  }
+  .feat dd { font-size: 0.95rem; color: var(--muted); max-width: 52ch; text-wrap: pretty; }
+
+  /* ---- install ---- */
+  .install-grid {
+    display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: clamp(2rem, 5vw, 4rem); align-items: start; margin-top: 2.2rem;
+  }
+  @media (max-width: 760px) { .install-grid { grid-template-columns: 1fr; } }
+  .install-steps { list-style: none; }
+  .install-steps li {
+    display: flex; gap: 1rem; padding: 1rem 0;
+    border-top: 1px solid var(--line);
+    font-size: 1rem;
+  }
+  .install-steps li:last-child { border-bottom: 1px solid var(--line); }
+  .install-steps .n {
+    font-family: var(--mono); font-size: 0.8rem; color: var(--accent);
+    padding-top: 0.2rem; flex-shrink: 0;
+  }
+  .install-steps b { color: var(--ink); font-weight: 650; }
+  .install-note {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1.3rem 1.4rem;
+    font-size: 0.95rem;
+  }
+  .install-note strong { color: var(--ink); }
+  .install-note p + p { margin-top: 0.8rem; }
+  .req {
+    margin-top: 1.2rem; font-family: var(--mono); font-size: 0.78rem;
+    color: var(--muted); line-height: 1.9;
+  }
+
+  /* ---- fair use ---- */
+  .fairuse {
+    border: 1px solid var(--line); border-radius: 12px;
+    padding: clamp(1.5rem, 4vw, 2.2rem);
+    max-width: 46rem; margin: 0 auto;
+  }
+  .fairuse h2 { font-size: 1.35rem; }
+  .fairuse p { margin-top: 0.8rem; font-size: 0.98rem; color: var(--body); text-wrap: pretty; }
+
+  /* ---- final CTA ---- */
+  .fin { text-align: center; }
+  .fin h2 { margin: 0 auto; }
+  .fin .hero-ctas { justify-content: center; }
+  .fin .hero-meta { margin-top: 1.6rem; }
+
+  /* ---- footer ---- */
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 2.2rem 0 2.8rem;
+    font-size: 0.88rem; color: var(--muted);
+  }
+  .foot-grid { display: flex; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; }
+  footer a { color: var(--body); text-decoration-color: var(--line); }
+  footer a:hover { color: var(--ink); }
+
+  :focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px;
+  }
+
+  /* ---- entrance motion (enhances an already-visible default) ---- */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero h1, .hero-sub, .hero-ctas, .hero-meta {
+      animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .hero-sub { animation-delay: 0.08s; }
+    .hero-ctas { animation-delay: 0.16s; }
+    .hero-meta { animation-delay: 0.22s; }
+    .panel-frame { animation: rise 0.8s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: none; }
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="playhead" aria-hidden="true"></div>
+
+<header>
+  <div class="wrap nav">
+    <a class="wordmark" href="#top" aria-label="ClipShuttle home">
+      <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="oklch(0.27 0.006 260)"/><path d="M8 12l8 10 8-10z" fill="oklch(0.62 0.17 255)"/></svg>
+      ClipShuttle
+    </a>
+    <nav class="nav-links" aria-label="Page">
+      <a href="#story">The story</a>
+      <a href="#how">How it works</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/andey0Saikiran/clipshuttle">GitHub</a>
+      <a class="nav-cta" href="https://github.com/andey0Saikiran/clipshuttle/releases/latest/download/ClipShuttle-for-Premiere.zip">Download free</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="hero wrap">
+    <div class="hero-grid">
+      <div>
+        <h1>Paste a YouTube link.<br>It lands in your <span class="accent">Premiere</span> project.</h1>
+        <p class="hero-sub">A free, open-source panel for Premiere Pro on macOS. Built in an hour for a photographer friend who refuses to touch a terminal, then hardened so he never has to.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href="https://github.com/andey0Saikiran/clipshuttle/releases/latest/download/ClipShuttle-for-Premiere.zip">Download for macOS</a>
+          <a class="btn btn-ghost" href="https://github.com/andey0Saikiran/clipshuttle">View the source</a>
+        </div>
+        <p class="hero-meta">v1.0.0 · MIT · Premiere Pro 2020–2025 · Apple Silicon &amp; Intel</p>
+      </div>
+      <div class="panel-frame">
+        <div class="panel-tab-row">
+          <span class="panel-tab">ClipShuttle</span>
+          <span class="panel-tab-ghost">Effects</span>
+          <span class="panel-tab-ghost">Essential Sound</span>
+        </div>
+        <img src="panel.png" width="430" height="660" alt="The ClipShuttle panel inside Premiere Pro: a pasted YouTube link, a quality menu offering 4K down to 360p, and a download in progress at 64%">
+      </div>
+    </div>
+  </div>
+
+  <section id="story" class="wrap">
+    <div class="tc" aria-hidden="true"><span class="tc-code">00:00:00:00</span><span class="tc-rule"></span></div>
+    <div class="story-grid">
+      <div class="story-copy">
+        <h2>It started with a phone call</h2>
+        <p>"I keep seeing this plugin on Instagram. You paste a YouTube link and the video just appears inside Premiere. Can you build me one? I'll mess it up if I have to use the terminal."</p>
+        <p>He shoots weddings. He is not a coder; his idea of a build pipeline is a coffee machine. So the whole thing was designed backwards from one constraint: he will never read an error log, never open Terminal, never Google a codec.</p>
+        <p>The download part took an hour. The rest went into everything that could possibly go wrong for him: YouTube's codecs that Premiere can't open, macOS security prompts, region locks, YouTube changing their internals every other week. All of it either handled automatically or explained in plain English.</p>
+      </div>
+      <blockquote class="story-quote">
+        "Wait, that's it?"
+        <small>first words after the one-double-click install</small>
+      </blockquote>
+    </div>
+  </section>
+
+  <section id="how" class="wrap">
+    <div class="tc" aria-hidden="true"><span class="tc-code">00:00:31:12</span><span class="tc-rule"></span></div>
+    <h2>Three steps, no terminal</h2>
+    <div class="steps">
+      <div class="step">
+        <h3>Paste a link</h3>
+        <p>Copy any YouTube URL and paste it in the panel. It fetches the title, thumbnail, and every quality that video actually offers, from 4K to audio-only MP3. Vertical videos and Shorts included.</p>
+      </div>
+      <div class="step">
+        <h3>Pick a quality</h3>
+        <p>Qualities that need conversion say so up front. Anything above 1080p gets converted automatically, because YouTube serves those in codecs Premiere can't decode.</p>
+      </div>
+      <div class="step">
+        <h3>It lands in your bin</h3>
+        <p>The clip downloads with live progress, gets checked frame-format by frame-format, and imports straight into your open project. Queue several; they run one by one.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="hardened">
+    <div class="wrap">
+      <div class="tc" aria-hidden="true"><span class="tc-code">00:01:07:23</span><span class="tc-rule"></span></div>
+      <h2>The download is the easy 20%</h2>
+      <p class="hardened-intro">The other 80% is what makes it safe to hand to someone who will never debug anything. Every file that reaches Premiere has been probed and, if needed, converted, so there is no such thing as a clip that won't open.</p>
+      <dl class="feat-list">
+        <div class="feat">
+          <dt>Premiere-safe output, always</dt>
+          <dd>Every download is codec-probed with FFmpeg. Anything that isn't H.264 + AAC in an MP4 gets converted before import. VP9 and AV1 never reach your timeline.</dd>
+        </div>
+        <div class="feat">
+          <dt>One-double-click installer</dt>
+          <dd>Copies the panel, fetches its own tools, verifies they actually run, and registers with Premiere. Re-running it repairs a broken install and skips what already works.</dd>
+        </div>
+        <div class="feat">
+          <dt>Self-updating engine</dt>
+          <dd>YouTube changes things constantly. When a download fails, one click updates yt-dlp and you try again. No reinstall, no new zip.</dd>
+        </div>
+        <div class="feat">
+          <dt>Plain-English errors</dt>
+          <dd>Age-restricted, private, region-blocked, live stream, playlist link: each gets a sentence a human can act on, not a stack trace.</dd>
+        </div>
+        <div class="feat">
+          <dt>Made for real footage</dt>
+          <dd>Vertical videos and Shorts keep their true resolution. 60fps stays 60fps. HDR sources are converted to 8-bit so older Premiere versions behave.</dd>
+        </div>
+        <div class="feat">
+          <dt>Open source, no strings</dt>
+          <dd>MIT licensed, every line on GitHub. No account, no telemetry, no Pro tier. It downloads its tools from their official releases and nothing else.</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="install" class="wrap">
+    <div class="tc" aria-hidden="true"><span class="tc-code">00:01:44:05</span><span class="tc-rule"></span></div>
+    <h2>Installed in about two minutes</h2>
+    <div class="install-grid">
+      <ol class="install-steps">
+        <li><span class="n">01</span><span><b>Download the zip</b> and unzip it somewhere permanent, like Documents.</span></li>
+        <li><span class="n">02</span><span><b>Double-click "Install ClipShuttle.command".</b> It fetches its tools (~100 MB, one time) and says Done! 🎉</span></li>
+        <li><span class="n">03</span><span><b>Restart Premiere Pro</b>, open a project, then Window → Extensions → ClipShuttle.</span></li>
+      </ol>
+      <div>
+        <div class="install-note">
+          <p><strong>If macOS blocks the installer:</strong> click <strong>Done</strong> (not "Move to Trash"), then open System Settings → Privacy &amp; Security and click <strong>Open Anyway</strong>. That's Apple's standard flow for apps from outside the App Store; you do it once.</p>
+          <p>On older macOS: right-click the installer, choose Open, then Open again.</p>
+        </div>
+        <p class="req">requires · macOS 11+ · Premiere Pro 2020–2025<br>tools fetched at install · yt-dlp + FFmpeg + Deno</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap">
+    <div class="fairuse">
+      <h2>Use it on footage you have the right to use</h2>
+      <p>Downloading videos can violate YouTube's Terms of Service unless the content is yours, you have the creator's permission, or the license allows it (Creative Commons, your own published channel, licensed stock). ClipShuttle is a neutral tool, the same category as yt-dlp; what you download with it is your call and your responsibility.</p>
+    </div>
+  </section>
+
+  <section class="fin wrap">
+    <h2>Built for one friend.<br>Shared for everyone else's friend.</h2>
+    <div class="hero-ctas">
+      <a class="btn btn-primary" href="https://github.com/andey0Saikiran/clipshuttle/releases/latest/download/ClipShuttle-for-Premiere.zip">Download for macOS</a>
+      <a class="btn btn-ghost" href="https://github.com/andey0Saikiran/clipshuttle">Star it on GitHub</a>
+    </div>
+    <p class="hero-meta">free · open source · no account, no telemetry</p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot-grid">
+    <span>MIT License · <a href="https://github.com/andey0Saikiran/clipshuttle">github.com/andey0Saikiran/clipshuttle</a></span>
+    <span>Standing on <a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a>, <a href="https://ffmpeg.org">FFmpeg</a> and <a href="https://deno.com">Deno</a> · Built with Claude Code, for a friend</span>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var bar = document.querySelector(".playhead");
+    var ticking = false;
+    function update() {
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - window.innerHeight;
+      bar.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + "%";
+      ticking = false;
+    }
+    window.addEventListener("scroll", function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    update();
+  })();
+</script>
+
+</body>
+</html>
