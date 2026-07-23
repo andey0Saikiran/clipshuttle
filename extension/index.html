@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>ClipShuttle</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-mark">▾</span> ClipShuttle
+        </div>
+        <div class="topbar-actions">
+            <button id="btn-update" class="link-btn" title="Update the download engine (yt-dlp)">Update engine</button>
+            <span id="engine-version" class="engine-version"></span>
+        </div>
+    </header>
+
+    <div id="setup-warning" class="banner banner-error hidden">
+        The download engine is missing. Please re-run <b>Install ClipShuttle.command</b>, then restart Premiere Pro.
+    </div>
+
+    <section class="card">
+        <label class="field-label" for="url-input">YouTube link</label>
+        <div class="row">
+            <input id="url-input" type="text" spellcheck="false"
+                   placeholder="https://www.youtube.com/watch?v=…">
+            <button id="btn-fetch" class="btn">Fetch</button>
+        </div>
+        <div id="fetch-error" class="inline-error hidden"></div>
+    </section>
+
+    <section id="preview" class="card hidden">
+        <div class="preview-row">
+            <img id="thumb" alt="">
+            <div class="preview-meta">
+                <div id="video-title" class="video-title"></div>
+                <div id="video-sub" class="video-sub"></div>
+            </div>
+        </div>
+
+        <label class="field-label" for="quality-select">Quality</label>
+        <select id="quality-select"></select>
+
+        <label class="field-label">Save to</label>
+        <div class="row">
+            <input id="dest-display" type="text" readonly>
+            <button id="btn-browse" class="btn btn-secondary">Browse…</button>
+        </div>
+
+        <label class="check-row">
+            <input id="auto-import" type="checkbox" checked>
+            <span>Import into the open project automatically</span>
+        </label>
+
+        <button id="btn-download" class="btn btn-primary btn-wide">Download</button>
+    </section>
+
+    <section id="queue-section" class="card hidden">
+        <div class="section-title">Downloads</div>
+        <div id="queue"></div>
+    </section>
+
+    <footer class="legal">
+        Only download videos you own or have permission to use.
+        Downloading may violate YouTube's Terms of Service otherwise.
+    </footer>
+</div>
+
+<script src="js/cep-bridge.js"></script>
+<script src="js/downloader.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

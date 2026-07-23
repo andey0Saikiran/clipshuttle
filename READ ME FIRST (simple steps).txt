@@ -1,0 +1,45 @@
+CLIPSHUTTLE — YOUTUBE IMPORTER FOR PREMIERE PRO
+=============================================
+
+HOW TO INSTALL (2 minutes)
+
+1. Move this whole folder somewhere safe, like your Documents folder.
+   (Don't delete it after installing — it holds the uninstaller.)
+
+2. Double-click:  Install ClipShuttle.command
+
+   * If your Mac says it "cannot be opened", do this once:
+     - On newer Macs (macOS 15 Sequoia or later):
+       open System Settings → Privacy & Security, scroll down,
+       and click "Open Anyway" next to the ClipShuttle message.
+       Then double-click the installer again.
+     - On older Macs: right-click (or Control-click) the file,
+       choose "Open", then click "Open" in the popup.
+
+3. Wait until the window says  Done! 🎉  then press Enter.
+
+4. Open Premiere Pro (restart it if it was already open).
+
+5. Open any project, then in the top menu choose:
+
+      Window  →  Extensions  →  ClipShuttle — YouTube Importer
+
+HOW TO USE
+
+1. Copy a YouTube link and paste it in the panel — it loads automatically.
+2. Pick the quality you want.
+3. Click Download. The video downloads and appears in your project bin.
+
+TIPS
+
+* If a download ever fails, click "Update engine" (top-right of the panel)
+  and try again. YouTube changes things often; that button fixes it.
+* 4K and 1440p take longer — they are converted so Premiere can read them.
+* Your videos are saved in Movies → ClipShuttle Downloads
+  (changeable with the Browse… button).
+
+IMPORTANT
+
+Only download videos you made, have permission to use, or that are
+licensed for reuse. Downloading other people's videos can violate
+YouTube's Terms of Service and copyright law.

@@ -1,0 +1,10 @@
+# Binaries are downloaded by the installer, never committed
+extension/bin/
+
+# macOS noise
+.DS_Store
+._*
+
+# Build artifacts / local test output
+*.zip
+test-output/
