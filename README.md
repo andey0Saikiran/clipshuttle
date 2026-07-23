@@ -20,9 +20,10 @@ released here in case your friends ask the same thing.
 1. Download the latest `ClipShuttle-for-Premiere.zip` from the
    [Releases page](../../releases) and unzip it somewhere permanent (e.g. Documents).
 2. Double-click **Install ClipShuttle.command**.
-   - If macOS blocks it (one time only): on macOS 15+ go to
-     **System Settings → Privacy & Security → "Open Anyway"**, then run it again;
-     on older macOS, **right-click the file → Open → Open**.
+   - If macOS blocks it (one time only): on macOS 15+ click **Done** (not
+     "Move to Trash"!), then go to **System Settings → Privacy & Security →
+     "Open Anyway"** and run it again; on older macOS,
+     **right-click the file → Open → Open**.
 3. Wait for "Done! 🎉" (it downloads ~100 MB of open-source tools on first run).
 4. Restart Premiere Pro, open a project, then open
    **Window → Extensions → ClipShuttle — YouTube Importer**.

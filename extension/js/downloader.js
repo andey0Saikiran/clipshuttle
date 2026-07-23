@@ -56,6 +56,21 @@
         }
     }
 
+    /* mkdir -p that also works on CEP 9 (Premiere 2020 embeds Node 8.6,
+     * which predates mkdirSync's `recursive` option). EEXIST is success. */
+    function makeDirs(dir) {
+        var parts = path.resolve(dir).split(path.sep);
+        var current = path.sep;
+        for (var i = 1; i < parts.length; i++) {
+            current = path.join(current, parts[i]);
+            try {
+                fs.mkdirSync(current);
+            } catch (e) {
+                if (e.code !== "EEXIST") throw e;
+            }
+        }
+    }
+
     function tail(str, n) {
         var lines = str.split("\n").filter(function (l) {
             return l.trim() !== "";
@@ -227,7 +242,12 @@
         // deno lets yt-dlp solve YouTube's JS challenges; without it some
         // formats are missing and downloads can fail with HTTP 403.
         this.deno = findBinary("deno", extBinDir);
-        this.currentChild = null;
+        // Metadata fetches and the active download/transcode job get SEPARATE
+        // child handles: cancel() must only ever touch the job child, and a
+        // fetch racing a download must never clobber the job's handle.
+        this.infoChild = null;
+        this.jobChild = null;
+        this.cancelled = false;
     }
 
     ShuttleDownloader.prototype.baseArgs = function () {
@@ -257,20 +277,21 @@
         if (urlProblem) return cb(new Error(urlProblem));
 
         var child = spawn(this.ytdlp, this.baseArgs().concat(["-J", url.trim()]));
-        this.currentChild = child;
+        this.infoChild = child;
         var out = "", err = "", finished = false;
         child.stdout.on("data", function (d) { out += d.toString(); });
         child.stderr.on("data", function (d) { err += d.toString(); });
+        var self = this;
         child.on("error", function (e) {
             if (finished) return;
             finished = true;
+            if (self.infoChild === child) self.infoChild = null;
             cb(new Error("Could not start yt-dlp: " + e.message));
         });
-        var self = this;
         child.on("close", function (code) {
             if (finished) return;
             finished = true;
-            self.currentChild = null;
+            if (self.infoChild === child) self.infoChild = null;
             if (code !== 0) {
                 return cb(new Error(friendlyError(tail(err, 3)) || ("yt-dlp exited with code " + code)));
             }
@@ -309,7 +330,7 @@
         }
 
         try {
-            fs.mkdirSync(job.destDir, { recursive: true });
+            makeDirs(job.destDir);
         } catch (e) {
             return events.onError("Cannot create the download folder: " + job.destDir);
         }
@@ -362,7 +383,8 @@
         args.push(job.url.trim());
 
         var child = spawn(this.ytdlp, args);
-        this.currentChild = child;
+        this.jobChild = child;
+        this.cancelled = false;
         var self = this;
         var stderrAll = "";
         var finished = false;
@@ -389,13 +411,13 @@
         child.on("error", function (e) {
             if (finished) return;
             finished = true;
-            self.currentChild = null;
+            if (self.jobChild === child) self.jobChild = null;
             events.onError("Could not start yt-dlp: " + e.message);
         });
         child.on("close", function (code) {
             if (finished) return;
             finished = true;
-            self.currentChild = null;
+            if (self.jobChild === child) self.jobChild = null;
             if (self.cancelled) {
                 self.cancelled = false;
                 cleanupPrintFile();
@@ -432,10 +454,16 @@
      * info = { video: "h264"|..., audio: "aac"|..., tenBit: bool } */
     ShuttleDownloader.prototype.probeStreams = function (filePath, cb) {
         var child = spawn(this.ffmpeg, ["-hide_banner", "-i", filePath]);
-        var err = "";
+        var err = "", finished = false;
         child.stderr.on("data", function (d) { err += d.toString(); });
-        child.on("error", function () { cb(null); });
+        child.on("error", function () {
+            if (finished) return;
+            finished = true;
+            cb(null);
+        });
         child.on("close", function () {
+            if (finished) return;
+            finished = true;
             // ffmpeg -i (no output) exits non-zero but prints stream info
             var v = err.match(/Stream #[^\n]*Video: ([a-z0-9_]+)/i);
             var a = err.match(/Stream #[^\n]*Audio: ([a-z0-9_]+)/i);
@@ -491,8 +519,9 @@
         ]);
 
         var child = spawn(this.ffmpeg, args);
-        this.currentChild = child;
+        this.jobChild = child;
         var errAll = "";
+        var finished = false;
         var outBuf = { data: "" };
 
         child.stdout.on("data", function (d) {
@@ -506,11 +535,15 @@
         });
         child.stderr.on("data", function (d) { errAll += d.toString(); });
         child.on("error", function (e) {
-            self.currentChild = null;
+            if (finished) return;
+            finished = true;
+            if (self.jobChild === child) self.jobChild = null;
             events.onError("Could not start ffmpeg: " + e.message);
         });
         child.on("close", function (code) {
-            self.currentChild = null;
+            if (finished) return;
+            finished = true;
+            if (self.jobChild === child) self.jobChild = null;
             if (self.cancelled) {
                 self.cancelled = false;
                 try { fs.unlinkSync(outputPath); } catch (e) {}
@@ -524,10 +557,11 @@
         });
     };
 
+    /* Cancels the active download/transcode job only — never a metadata fetch. */
     ShuttleDownloader.prototype.cancel = function () {
-        if (this.currentChild) {
+        if (this.jobChild) {
             this.cancelled = true;
-            try { this.currentChild.kill("SIGTERM"); } catch (e) {}
+            try { this.jobChild.kill("SIGTERM"); } catch (e) {}
         }
     };
 
@@ -562,7 +596,8 @@
         unsupportedInfoReason: unsupportedInfoReason,
         friendlyError: friendlyError,
         buildQualityOptions: buildQualityOptions,
-        formatDuration: formatDuration
+        formatDuration: formatDuration,
+        makeDirs: makeDirs
     };
 
     global.ShuttleEngine = api;

@@ -93,6 +93,7 @@
     }
 
     function doFetch() {
+        if (!dl) return; // engine missing — banner already explains
         var url = els.urlInput.value.trim();
         els.fetchError.classList.add("hidden");
         els.preview.classList.add("hidden");
@@ -224,6 +225,8 @@
     }
 
     function finishJob(job, status, msg) {
+        if (job._finished) return; // belt-and-braces against double callbacks
+        job._finished = true;
         job.status = status;
         job.msg = msg;
         job.pct = status === "error" ? 0 : 100;

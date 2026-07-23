@@ -69,6 +69,29 @@ check("labels use shorter side + (vertical)", vertVideo[0].label.indexOf("1080p 
 check("vertical H.264 needs no convert", vertVideo[0].needsConvert === false);
 check("height kept as real pixel height", vertVideo[0].height === 1920);
 
+console.log("== 2d. cancel isolation & makeDirs ==");
+{
+    // cancel() must only ever kill the download/transcode child, never a fetch
+    let fetchKilled = false, jobKilled = false;
+    dl.infoChild = { kill: () => { fetchKilled = true; } };
+    dl.jobChild = null;
+    dl.cancel();
+    check("cancel with only a fetch running is a no-op", !fetchKilled && !dl.cancelled);
+    dl.jobChild = { kill: () => { jobKilled = true; } };
+    dl.cancel();
+    check("cancel kills the job child only", jobKilled && !fetchKilled);
+    dl.infoChild = null; dl.jobChild = null; dl.cancelled = false;
+
+    // makeDirs: nested creation + calling again on an existing tree (the
+    // Premiere-2020/Node-8 EEXIST regression)
+    const nested = path.join(destDir, "make", "dirs", "deep");
+    engine.makeDirs(nested);
+    check("makeDirs creates nested folders", fs.existsSync(nested));
+    let threw = false;
+    try { engine.makeDirs(nested); } catch (e) { threw = true; }
+    check("makeDirs on existing tree does not throw", !threw);
+}
+
 console.log("== 3. fetchInfo ==");
 dl.fetchInfo(TEST_URL, (err, info) => {
     if (err) {

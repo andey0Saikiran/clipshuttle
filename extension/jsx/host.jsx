@@ -19,7 +19,10 @@ function SH_importFile(filePath) {
             return "ERR:No project is open in Premiere Pro.";
         }
 
-        var f = new File(filePath);
+        // File() treats its argument as URI notation and decodes %xx, so a
+        // title like "100%21 done" would false-negative. Escape % for the
+        // existence check only; importFiles below takes the raw path.
+        var f = new File(String(filePath).replace(/%/g, "%25"));
         if (!f.exists) {
             return "ERR:File not found: " + filePath;
         }

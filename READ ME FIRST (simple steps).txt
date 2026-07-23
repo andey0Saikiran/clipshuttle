@@ -10,6 +10,7 @@ HOW TO INSTALL (2 minutes)
 
    * If your Mac says it "cannot be opened", do this once:
      - On newer Macs (macOS 15 Sequoia or later):
+       click "Done" in that popup (NOT "Move to Trash"!), then
        open System Settings → Privacy & Security, scroll down,
        and click "Open Anyway" next to the ClipShuttle message.
        Then double-click the installer again.
