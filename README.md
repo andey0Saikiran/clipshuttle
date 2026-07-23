@@ -2,6 +2,8 @@
 
 **Paste a YouTube link inside Premiere Pro. Pick a quality. The clip lands in your project.**
 
+🌐 **Website: [andey0saikiran.github.io/clipshuttle](https://andey0saikiran.github.io/clipshuttle/)** · ⬇️ [Direct download](https://github.com/andey0Saikiran/clipshuttle/releases/latest/download/ClipShuttle-for-Premiere.zip)
+
 A free, open-source panel for Adobe Premiere Pro on macOS. Built in an evening for a
 photographer friend who kept asking "can't I just get the clip *into* Premiere?" —
 released here in case your friends ask the same thing.
