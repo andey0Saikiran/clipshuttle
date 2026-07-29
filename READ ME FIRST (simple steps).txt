@@ -4,7 +4,7 @@ CLIPSHUTTLE — YOUTUBE IMPORTER FOR PREMIERE PRO
 HOW TO INSTALL (2 minutes)
 
 1. Move this whole folder somewhere safe, like your Documents folder.
-   (Don't delete it after installing — it holds the uninstaller.)
+   (Don't delete it after installing; it holds the uninstaller.)
 
 2. Double-click:  Install ClipShuttle.command
 
@@ -27,7 +27,7 @@ HOW TO INSTALL (2 minutes)
 
 HOW TO USE
 
-1. Copy a YouTube link and paste it in the panel — it loads automatically.
+1. Copy a YouTube link and paste it in the panel. It loads automatically.
 2. Pick the quality you want.
 3. Click Download. The video downloads and appears in your project bin.
 
@@ -35,7 +35,7 @@ TIPS
 
 * If a download ever fails, click "Update engine" (top-right of the panel)
   and try again. YouTube changes things often; that button fixes it.
-* 4K and 1440p take longer — they are converted so Premiere can read them.
+* 4K and 1440p take longer because they are converted so Premiere can read them.
 * Your videos are saved in Movies → ClipShuttle Downloads
   (changeable with the Browse… button).
 
